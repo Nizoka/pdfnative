@@ -7,6 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildDocumentPDFBytes } from '../../src/core/pdf-document.js';
 import { openPdf } from '../../src/parser/pdf-reader.js';
+import { extractText } from '../../src/parser/pdf-text-extract.js';
 import {
     readFormFields, fillForm, flattenForm,
     FormFieldNotFoundError, FormValueTypeError,
@@ -181,6 +182,50 @@ describe('flattenForm', () => {
     it('fillForm({ flatten: true }) fills then flattens in one call', () => {
         const flat = fillForm(formDoc(), { fullName: 'Mary Jackson' }, { flatten: true });
         expect(openPdf(flat).getCatalog().get('AcroForm')).toBeUndefined();
+    });
+});
+
+describe('flattenForm — indirect /Contents', () => {
+    /** Minimal AcroForm whose page /Contents is `7 0 R` pointing at `[5 0 R]`. */
+    function indirectContentsDoc(): Uint8Array {
+        const objs = [
+            '<< /Type /Catalog /Pages 2 0 R /AcroForm 3 0 R >>',
+            '<< /Type /Pages /Kids [4 0 R] /Count 1 >>',
+            '<< /Fields [6 0 R] /DR << /Font << /Helv 8 0 R >> >> >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 7 0 R /Annots [6 0 R] /Resources << /Font << /Helv 8 0 R >> >> >>',
+            '<< /Length 44 >> stream\nBT /Helv 12 Tf 72 700 Td (Label:) Tj ET\nendstream',
+            '<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Filled) /Rect [120 690 250 715] /P 4 0 R /AP << /N 9 0 R >> >>',
+            '[5 0 R]',
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+            '<< /Type /XObject /Subtype /Form /BBox [0 0 130 25] /Resources << /Font << /Helv 8 0 R >> >> /Length 44 >> stream\nBT /Helv 12 Tf 0 3 Td (Filled) Tj ET\nendstream',
+        ];
+        let out = '%PDF-1.4\n';
+        const offs: number[] = [];
+        objs.forEach((o, i) => {
+            offs.push(Buffer.byteLength(out, 'latin1'));
+            out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+        });
+        const xrefStart = Buffer.byteLength(out, 'latin1');
+        out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+        for (const off of offs) out += `${String(off).padStart(10, '0')} 00000 n \n`;
+        out += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+        return new TextEncoder().encode(out);
+    }
+
+    it('resolves an indirect /Contents array before appending the appearance stream', () => {
+        const flat = flattenForm(indirectContentsDoc());
+        const r = openPdf(flat);
+        const contents = r.resolveValue(r.getPage(0).get('Contents') ?? null);
+        expect(Array.isArray(contents)).toBe(true);
+        const arr = contents as { num: number }[];
+        expect(arr).toHaveLength(2);
+        for (const el of arr) {
+            // Every entry must resolve to a content stream, never to another array.
+            expect(Array.isArray(r.resolveValue(el as never))).toBe(false);
+        }
+        const text = extractText(flat).map(p => p.text).join('\n');
+        expect(text).toContain('Label:');
+        expect(text).toContain('Filled');
     });
 });
 
