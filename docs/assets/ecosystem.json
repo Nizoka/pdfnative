@@ -160,7 +160,7 @@
   },
   "declared": {
     "$comment": "Hand-maintained figures that no filesystem walk can derive. Every doc must echo these exactly.",
-    "tests": 4396,
+    "tests": 4397,
     "coverageStatements": 90,
     "coverageMeasured": 91.5,
     "scripts": 32,

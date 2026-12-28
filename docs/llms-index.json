@@ -7,7 +7,7 @@
       "description": "Documentation index (llmstxt.org convention).",
       "bytes": 29791,
       "approxTokens": 7448,
-      "sha256": "c061cd143303336c305ca515ef9dd00b8d0b1b8b77fe680f0fad120ba5261536"
+      "sha256": "655b0962f245f4f884a16eeab581cfdb2f26fefc72161900b92b375096cb3e24"
     },
     {
       "url": "https://pdfnative.dev/agent-brief.md",
@@ -21,7 +21,7 @@
       "description": "Full corpus: index + README + every guide, one request.",
       "bytes": 919395,
       "approxTokens": 229849,
-      "sha256": "2be1e0bb003509a76066f6afc4cf7a7bc1f883c1732e95d8c7d5024186efc2a7"
+      "sha256": "e5fd8e40bdfd9b1b00404c78666a35d0adec8af9c05ef5a02264f3cb5785b346"
     },
     {
       "url": "https://pdfnative.dev/llms-recipes.txt",
@@ -63,7 +63,7 @@
       "description": "Complete feature and API reference (also embedded in llms-full.txt).",
       "bytes": 140336,
       "approxTokens": 35084,
-      "sha256": "bd3ff725fddf49a284db0a7e6c1fa1db2948cd59d46592ba4efa611380c8d40e"
+      "sha256": "345a42c8ac94d63707aae6550c320718b7ab4445c09e9daab40abfa780dae81e"
     }
   ],
   "guides": [

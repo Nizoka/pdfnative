@@ -800,8 +800,17 @@ function appendPageContents(
     if (!isDict(page)) return;
     const clone: PdfDict = new Map(page);
     const contents = clone.get('Contents');
+    // `/Contents` may be an indirect reference to an array of streams
+    // (ISO 32000-1 Table 30). Resolve it before deciding how to merge, or the
+    // appended array ends up holding the array's ref as a nested element.
+    let resolved: PdfValue | null | undefined = contents;
+    for (let depth = 0; depth < 32 && isRef(resolved); depth++) {
+        const target: PdfValue | null = modifier.getObject(resolved.num);
+        if (target === null) break;
+        resolved = target;
+    }
     const arr: PdfArray = [];
-    if (isArray(contents)) arr.push(...contents);
+    if (isArray(resolved)) arr.push(...resolved);
     else if (contents !== undefined) arr.push(contents);
     arr.push({ type: 'ref', num: streamRef, gen: 0 });
     clone.set('Contents', arr);
