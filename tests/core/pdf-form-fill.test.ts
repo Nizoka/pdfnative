@@ -188,16 +188,19 @@ describe('flattenForm', () => {
 describe('flattenForm — indirect /Contents', () => {
     /** Minimal AcroForm whose page /Contents is `7 0 R` pointing at `[5 0 R]`. */
     function indirectContentsDoc(): Uint8Array {
+        /** A stream object whose /Length is the byte length of its body. */
+        const stream = (dictEntries: string, body: string): string =>
+            `<< ${dictEntries}/Length ${Buffer.byteLength(body, 'latin1')} >> stream\n${body}\nendstream`;
         const objs = [
             '<< /Type /Catalog /Pages 2 0 R /AcroForm 3 0 R >>',
             '<< /Type /Pages /Kids [4 0 R] /Count 1 >>',
             '<< /Fields [6 0 R] /DR << /Font << /Helv 8 0 R >> >> >>',
             '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 7 0 R /Annots [6 0 R] /Resources << /Font << /Helv 8 0 R >> >> >>',
-            '<< /Length 44 >> stream\nBT /Helv 12 Tf 72 700 Td (Label:) Tj ET\nendstream',
+            stream('', 'BT /Helv 12 Tf 72 700 Td (Label:) Tj ET'),
             '<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Filled) /Rect [120 690 250 715] /P 4 0 R /AP << /N 9 0 R >> >>',
             '[5 0 R]',
             '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-            '<< /Type /XObject /Subtype /Form /BBox [0 0 130 25] /Resources << /Font << /Helv 8 0 R >> >> /Length 44 >> stream\nBT /Helv 12 Tf 0 3 Td (Filled) Tj ET\nendstream',
+            stream('/Type /XObject /Subtype /Form /BBox [0 0 130 25] /Resources << /Font << /Helv 8 0 R >> >> ', 'BT /Helv 12 Tf 0 3 Td (Filled) Tj ET'),
         ];
         let out = '%PDF-1.4\n';
         const offs: number[] = [];
